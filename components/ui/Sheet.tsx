@@ -44,7 +44,7 @@ export function Sheet({
         if (e.target === ref.current) onClose();
       }}
       className={cn(
-        "sheet m-0 mt-auto w-full max-w-[430px] bg-transparent p-0",
+        "sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 sm:max-w-[430px]",
         "mx-auto max-h-[90dvh] backdrop:backdrop-blur-[1px]",
         className,
       )}
