@@ -9,8 +9,9 @@ import { getCategories, getExpenses, getMessages, getMonth } from "@/lib/data";
 export const dynamic = "force-dynamic";
 /* The send action runs on this route, and the reader's work rides on
    its after() window; the Hobby default of 10s is not enough for a
-   photo plus a model call. */
-export const maxDuration = 60;
+   photo plus a model call. Sixty was not enough either: eight phone
+   photos took seventy seconds on 15 Nov and were cut off unfiled. */
+export const maxDuration = 300;
 
 export default async function ChatPage() {
   await requirePin();

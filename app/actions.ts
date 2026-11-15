@@ -213,6 +213,20 @@ async function giveUp(messageId: string, why: string) {
   }
 }
 
+/** A phone photo is 4000 pixels across and a megabyte or more; a
+ *  receipt reads just as well at 2000. Sending them full size made a
+ *  batch of eight take longer than the reader is allowed to run, so
+ *  big ones go out smaller. Anything sharp cannot open goes as it was. */
+async function shrink(buf: Buffer): Promise<Buffer | null> {
+  if (buf.length < 600_000) return null;
+  try {
+    const sharp = (await import("sharp")).default;
+    return await sharp(buf).rotate().resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+  } catch {
+    return null;
+  }
+}
+
 async function processScoped(messageId: string) {
   try {
     const { getMessages, getCategories } = await import("@/lib/data");
@@ -288,7 +302,8 @@ async function processScoped(messageId: string) {
       const buf = Buffer.from(await blob.arrayBuffer());
       const lower = a.name.toLowerCase();
       if (a.type.startsWith("image/")) {
-        images.push({ type: a.type, base64: buf.toString("base64"), label });
+        const small = await shrink(buf);
+        images.push(small ? { type: "image/jpeg", base64: small.toString("base64"), label } : { type: a.type, base64: buf.toString("base64"), label });
       } else if (a.type === "application/pdf" || lower.endsWith(".pdf")) {
         documents.push({ name: a.name, base64: buf.toString("base64"), label });
       } else if (
