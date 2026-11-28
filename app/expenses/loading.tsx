@@ -15,7 +15,6 @@ export default function ExpensesLoading() {
         <div className="mt-5 flex gap-2">
           <Skeleton className="h-8 w-12" />
           <Skeleton className="h-8 w-20" />
-          <Skeleton className="h-8 w-28" />
         </div>
       </div>
 

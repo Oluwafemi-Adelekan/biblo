@@ -42,3 +42,7 @@ next-env.d.ts
 
 # the template is safe to commit; the real values are not
 !.env.example
+
+# local guide previews (lib/share readShare)
+.local-shares/
+public/guides/options/

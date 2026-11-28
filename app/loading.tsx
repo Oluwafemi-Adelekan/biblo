@@ -13,7 +13,10 @@ export default function HomeLoading() {
       </div>
 
       <div className="px-5 pt-5 pb-6">
-        <Skeleton className="h-3 w-28" />
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="size-4" />
+        </div>
         <Skeleton className="mt-3 h-14 w-64" />
         <div className="mt-4 flex items-center gap-5">
           <Skeleton className="h-10 w-16" />
