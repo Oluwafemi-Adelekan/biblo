@@ -86,6 +86,8 @@ export type GuideStop = {
   hours?: string;
   /** A number to call or book on, as written locally. */
   phone?: string;
+  /** How far it is from where the group is staying, and how to get there. */
+  from?: string;
   link?: string;
 };
 

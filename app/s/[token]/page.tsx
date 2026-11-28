@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { ArrowLeft, ArrowUpRight, Clock, Moon, Phone, WarningDiamond } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, ArrowUpRight, Clock, MapPin, Moon, Phone, WarningDiamond } from "@phosphor-icons/react/ssr";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
 import { Wordmark } from "@/components/ui/Text";
@@ -396,12 +396,18 @@ function Stop({ s }: { s: GuideStop }) {
         {s.cost ? <span className="tnum text-ink/50">{s.cost}</span> : null}
       </span>
       <span className="block text-ink/70">{s.what}</span>
-      {s.hours || s.phone ? (
+      {s.hours || s.phone || s.from ? (
         <span className="mt-1.5 flex flex-col gap-1 text-ink/80">
           {s.hours ? (
             <span className="flex gap-1.5">
               <Clock size={14} weight="bold" className="mt-[0.2em] shrink-0 text-ink/50" />
               {s.hours}
+            </span>
+          ) : null}
+          {s.from ? (
+            <span className="flex gap-1.5">
+              <MapPin size={14} weight="bold" className="mt-[0.2em] shrink-0 text-ink/50" />
+              {s.from}
             </span>
           ) : null}
           {s.phone ? (
