@@ -127,7 +127,9 @@ export default async function Expenses({
               <Amount value={out} size="headline" tone="positive" />
             </MaskIncome>
           ) : (
-            <Amount value={out} size="headline" />
+            <MaskIncome className="text-headline text-ink/35" dots="₦••••••">
+              <Amount value={out} size="headline" />
+            </MaskIncome>
           )}
         </div>
         <p className="mt-1.5 text-label uppercase text-ink/50">

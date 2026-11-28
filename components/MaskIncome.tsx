@@ -2,13 +2,13 @@
 
 import { useIncomeVisible } from "@/lib/useIncomeVisible";
 
-/* Wraps anything that reveals how much came in.
+/* Wraps any headline total: what's left, spent, budget, income.
 
-   One switch, on the Budget screen, but it reaches everywhere: the
-   home figure, and the total on the income filter. Individual rows
-   are left alone deliberately — hiding those would make the list
-   useless, and the point is that a glance at the screen should not
-   hand over the headline number. */
+   One switch (Profile, or the eye on Home), and it reaches everywhere
+   those totals appear, like a bank app hiding the balance. Category
+   rows and individual entries are left alone deliberately: hiding
+   those would make the lists useless, and the point is that a glance
+   at the screen should not hand over the headline numbers. */
 
 export function MaskIncome({
   children,
@@ -22,7 +22,7 @@ export function MaskIncome({
   const { visible } = useIncomeVisible();
   if (visible) return <>{children}</>;
   return (
-    <span className={className ?? "text-ink/40"} aria-label="Income hidden">
+    <span className={className ?? "text-ink/40"} aria-label="Amount hidden">
       {dots}
     </span>
   );

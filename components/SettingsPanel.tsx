@@ -67,10 +67,10 @@ export function SettingsPanel({
   return (
     <div className="bg-bone">
       <Row
-        title="Hide income"
-        detail="Blur the money coming in until you tap the eye."
+        title="Hide amounts"
+        detail="Hide what's left, spent, budget and income until you tap the eye."
         control={
-          <Switch on={prefs.hideIncome} onToggle={() => save({ hideIncome: !prefs.hideIncome })} label="Hide income" />
+          <Switch on={prefs.hideIncome} onToggle={() => save({ hideIncome: !prefs.hideIncome })} label="Hide amounts" />
         }
       />
       <Row

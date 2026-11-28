@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { shortNaira } from "@/lib/format";
+import { useIncomeVisible } from "@/lib/useIncomeVisible";
 
 /* ============================================================
    Am I spending faster than the month is passing?
@@ -37,6 +38,8 @@ export function PaceChart({
   elapsed: number;
 }) {
   const [at, setAt] = useState<number | null>(null);
+  /* Hidden amounts keep the shape of the line but drop its figures. */
+  const { visible } = useIncomeVisible();
 
   const perDay = days > 0 ? budgetTotal / days : 0;
   const peak = Math.max(budgetTotal, ...daily.map((d) => d.running), 1);
@@ -101,7 +104,7 @@ export function PaceChart({
           className="fill-ink/45"
           style={{ fontSize: 8.5, letterSpacing: "0.1em" }}
         >
-          BUDGET {shortNaira(budgetTotal).toUpperCase()}
+          {visible ? `BUDGET ${shortNaira(budgetTotal).toUpperCase()}` : "BUDGET"}
         </text>
 
         <line
@@ -148,6 +151,7 @@ export function PaceChart({
       {cur ? (
         <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-rule pt-3">
           <span className="text-label uppercase text-ink/50">Day {cur.day}</span>
+          {visible ? (
           <span className="text-meta">
             <span className="tnum font-semibold">{shortNaira(cur.running)}</span>
             <span className="text-ink/55">
@@ -158,6 +162,11 @@ export function PaceChart({
               {shortNaira(Math.abs(ahead))}
             </span>
           </span>
+          ) : (
+            <span className={"text-meta " + (ahead > 0 ? "text-ember" : "text-ink/55")}>
+              {ahead > 0 ? "Over pace" : "Under pace"}
+            </span>
+          )}
         </p>
       ) : null}
     </figure>

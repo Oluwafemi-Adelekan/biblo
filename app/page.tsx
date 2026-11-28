@@ -12,6 +12,7 @@ import { ExpenseRow } from "@/components/ExpenseRow";
 import { MonthPicker } from "@/components/MonthPicker";
 import { HeaderPortal } from "@/components/HeaderPortal";
 import { MaskIncome } from "@/components/MaskIncome";
+import { EyeToggle } from "@/components/EyeToggle";
 import { getMonth, getMonthIndex } from "@/lib/data";
 import { monthLabel, shortNaira } from "@/lib/format";
 
@@ -53,26 +54,35 @@ export default async function Home({
 
       {/* ---- the one number ------------------------------------ */}
       <Band tone="sage" pad="none" className="lg-card px-5 pt-5 pb-6 lg:px-6 lg:pt-6">
-        <Label as="h1" tone="dim">
-          {m.over ? "Over budget" : "Left to spend"}
-        </Label>
+        <div className="flex items-center justify-between gap-3">
+          <Label as="h1" tone="dim">
+            {m.over ? "Over budget" : "Left to spend"}
+          </Label>
+          <EyeToggle />
+        </div>
         <div className="mt-2">
-          <Amount
-            value={m.over ? m.overBy : m.left}
-            size="display"
-            tone={m.over ? "ember" : "default"}
-          />
+          <MaskIncome dots="₦••••••" className="text-display text-ink/35">
+            <Amount
+              value={m.over ? m.overBy : m.left}
+              size="display"
+              tone={m.over ? "ember" : "default"}
+            />
+          </MaskIncome>
         </div>
 
         <div className="mt-4 flex items-center gap-5">
           <span>
             <Label tone="dim">Spent</Label>
-            <p className="tnum mt-1 text-meta font-semibold">{shortNaira(m.spent)}</p>
+            <p className="tnum mt-1 text-meta font-semibold">
+              <MaskIncome>{shortNaira(m.spent)}</MaskIncome>
+            </p>
           </span>
           <span className="h-7 w-px bg-rule" />
           <span>
             <Label tone="dim">Budget</Label>
-            <p className="tnum mt-1 text-meta font-semibold">{shortNaira(m.budget.total)}</p>
+            <p className="tnum mt-1 text-meta font-semibold">
+              <MaskIncome>{shortNaira(m.budget.total)}</MaskIncome>
+            </p>
           </span>
           <span className="h-7 w-px bg-rule" />
           <span>
