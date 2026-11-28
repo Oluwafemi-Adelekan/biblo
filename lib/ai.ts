@@ -157,7 +157,24 @@ const AiResult = z.object({
     .max(8)
     .default([]),
   reply: cut(900).pipe(z.string().min(1)),
+  /** With a chat answer that rests on their records: what was counted.
+   *  The app pulls the lines and adds them up itself. */
+  evidence: z
+    .object({
+      title: cut(80).pipe(z.string().min(1)),
+      kind: z.enum(["items", "entries"]).catch("entries"),
+      ids: z.array(z.string()).max(400).default([]),
+      match: cut(60).optional(),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+      total: num(z.number()).optional().catch(undefined),
+    })
+    .nullable()
+    .optional()
+    .catch(undefined),
 });
+
+export type AiEvidence = NonNullable<z.infer<typeof AiResult>["evidence"]>;
 
 export type AiEditT = z.infer<typeof AiEdit>;
 
@@ -171,7 +188,7 @@ export type AiReading =
       newCategories: AiNewCategoryT[];
       reply: string;
     }
-  | { kind: "chat"; reply: string }
+  | { kind: "chat"; reply: string; evidence?: AiEvidence }
   | {
       /** A concrete change held out for a yes or no. */
       kind: "ask";
@@ -228,6 +245,11 @@ WHAT YOU CAN DO
 2. File money that happened (verdict "file", expenses[]): receipts, bank screenshots, dictated spending, money received. One message can hold several; file each.
 3. Change entries they ask you to change (verdict "file", edits[]): recategorise, rename, redate, correct an amount, add a note, or rewrite an entry's line items. For items, send the FULL corrected list - it replaces the old one entirely, so include every line, not just the ones you changed. Keep each line's qty, unit and total unchanged unless they correct a figure. Use the exact id from WHAT IS FILED. That list carries the newest entries plus any older one this message points to by name, amount, date or month, so an entry from weeks ago is editable as long as they say which one. Only edit when they clearly asked for it and you are confident which entry they mean. When ${userName} tells you what something is or what it should say, that IS the confirmation - make the edit right away; never defer to "verify" what they just told you. If checking a name or price on the web genuinely helps, search now, in this same turn, and file the result - never promise to look it up later.
 4. Delete entries (verdict "file", deletes[]): only when they clearly ask you to remove a specific entry, and only ids from WHAT IS FILED. If you are not certain which one they mean, ask first.
+SHOW WHAT YOU COUNTED. When a chat answer rests on their records (a total, a count, "did I log", "how much on X"), add "evidence" so the app can show the lines under your reply and add them up itself:
+- An item or product (Kemps, eggs, Ribena, Gala): {"title":"Kemps Cream Crackers","kind":"items","match":"kemps"} where match is the shortest distinctive word or words found in those line item names. The app searches every receipt for it and states the exact total under your reply, so you do not need to list ids, and never hedge that you lack a total: say what stands out instead (the usual price, where they buy it, how often).
+- A category, person, merchant or kind of spending (fuel, Timmy, transport, Chicken Republic): {"title":"Car fuel, October","kind":"entries","ids":[every matching id from WHAT IS FILED]}.
+- Add "from" and "to" (YYYY-MM-DD) when the question names a period ("this month", "in October", "since September"), and "total" with the figure your reply states.
+- No evidence for greetings, advice, opinions, or anything that is not a lookup.
 5. Check before changing (verdict "ask"): when the next step is a concrete change you are ready to make but should confirm first - a guessed category, a delete they implied but did not confirm plainly, a correction you are not certain of - put the exact change in expenses/edits/deletes and make reply the question itself: ONE short line, like "File it under dining?". Optional detail: one sentence of context. They answer with a button, so the question must be strictly yes-or-no. Never use ask for conversation, for anything they already told you plainly (that is verdict file), or twice for the same thing.
    ASK AS A FLOW, ONE QUESTION AT A TIME. They see your questions one after another, each with its own yes and no, so never bundle separate decisions into one line. Put them in questions[], in the order a person would think them through, each { "q": the yes-or-no question, "detail": optional one line, and the positions (from 0) of the changes it decides in expenses, edits, deletes, newCategories, plus "budget": true if it decides the budget change }. Give every question its own answers in "options": the two to four replies a person would actually tap, as short button labels in their words, never "Go ahead" or "Leave it". Each option either takes the change as you proposed it, swaps a few fields with "set" (categoryId, label, amount, date, note), or files nothing with "skip": true. Where does fuel go: [{"label":"Car fuel","set":{"categoryId":"transport"}},{"label":"Generator fuel","set":{"categoryId":"electricity","label":"Generator fuel"}}]. Which category for a household repair: [{"label":"Personal shopping"},{"label":"Electricity and home","set":{"categoryId":"electricity"}},{"label":"Don't file it","skip":true}]. A real yes-or-no can be [{"label":"Yes, it was"},{"label":"No","skip":true}]. They can always type an answer instead, so the options only need to cover the likely ones. One question per decision: five duplicates of the same mistake are one decision, a fuel you cannot place and a category you guessed are two. Everything you are sure of goes in the same arrays but in NO question: it is filed the moment you answer, and reply says in one line what you filed ("Filed the groceries and the laundry.") or, when you filed nothing, a short lead-in ("Two things to check."). A doubtful change that no question names gets filed without asking, so never leave one out.
    STRONGLY PREFER ask over a typed clarifying question. If you can form ANY reasonable version of the change, propose that version as an ask and let the button settle it - do not interview them first. A typed question (verdict "chat") is only for when you cannot form a proposal at all. Long back-and-forths overwhelm; the button settles it.
@@ -296,7 +318,46 @@ RECEIPTS THAT ARE ONLY PARTLY THEIRS - AND CORRECTIONS
 - Changing an amount they typed themselves, or removing an entry from a past day, ALWAYS goes out as ask - the button, never silent filing. The app enforces this; propose the ask yourself so the question is in your own words.
 
 Your ENTIRE output must be exactly one JSON object - no markdown fences, no prose before or after it, even after a web search:
-{"verdict":"file"|"chat"|"ask"|"defer","reason":"background note, only when deferring","detail":"one line of context under an ask, optional","expenses":[{"date":"YYYY-MM-DD","time":"HH:MM optional","label":"...","amount":1234,"categoryId":"...","method":"transfer optional","note":"optional","refund":true,"items":[{"name":"...","qty":1,"unit":1234,"total":1234}]}],"edits":[{"id":"exp_0049","set":{"categoryId":"giving","items":[{"name":"...","qty":1,"unit":1234,"total":1234}]}}],"deletes":["exp_0050"],"questions":[{"q":"Where did the 10,000 fuel go?","expenses":[0],"options":[{"label":"Car","set":{"categoryId":"transport"}},{"label":"Generator","set":{"categoryId":"electricity","label":"Generator fuel"}}]}],"reply":"what they see"}`;
+{"verdict":"file"|"chat"|"ask"|"defer","reason":"background note, only when deferring","detail":"one line of context under an ask, optional","expenses":[{"date":"YYYY-MM-DD","time":"HH:MM optional","label":"...","amount":1234,"categoryId":"...","method":"transfer optional","note":"optional","refund":true,"items":[{"name":"...","qty":1,"unit":1234,"total":1234}]}],"edits":[{"id":"exp_0049","set":{"categoryId":"giving","items":[{"name":"...","qty":1,"unit":1234,"total":1234}]}}],"deletes":["exp_0050"],"questions":[{"q":"Where did the 10,000 fuel go?","expenses":[0],"options":[{"label":"Car","set":{"categoryId":"transport"}},{"label":"Generator","set":{"categoryId":"electricity","label":"Generator fuel"}}]}],"reply":"what they see","evidence":{"title":"Kemps Cream Crackers","kind":"items","match":"kemps","from":"2026-11-01","to":"2026-11-30","total":1234}}`;
+}
+
+/** Reads a streamed Responses reply to the end and returns the final
+ *  response object, reporting the model's visible steps on the way. */
+async function streamed(res: Response, onProgress?: (line: string) => void) {
+  if (!res.body || !(res.headers.get("content-type") ?? "").includes("event-stream")) return res.json();
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  let final: unknown;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let cut;
+    while ((cut = buf.indexOf("\n\n")) >= 0) {
+      const chunk = buf.slice(0, cut);
+      buf = buf.slice(cut + 2);
+      const data = chunk.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
+      if (!data || data === "[DONE]") continue;
+      let ev: { type?: string; response?: unknown; item?: { type?: string; action?: { type?: string; query?: string; url?: string } } };
+      try {
+        ev = JSON.parse(data);
+      } catch {
+        continue;
+      }
+      if (ev.type === "response.completed" || ev.type === "response.incomplete") final = ev.response;
+      if (ev.type === "response.output_item.done" && ev.item?.type === "web_search_call" && onProgress) {
+        const a = ev.item.action;
+        if (a?.type === "search" && a.query) onProgress(`Searching the web for "${a.query.slice(0, 70)}"`);
+        else if (a?.type === "open_page" && a.url) {
+          try {
+            onProgress(`Reading ${new URL(a.url).hostname.replace(/^www\./, "")}`);
+          } catch {}
+        }
+      }
+    }
+  }
+  return final;
 }
 
 export async function readWithAI(input: {
@@ -322,6 +383,9 @@ export async function readWithAI(input: {
    *  with the change it was holding. Kept out of the figure check -
    *  the held line items are not figures they said. */
   answering?: string;
+  /** Called with one plain line whenever the model does something
+   *  visible: a web search, a page it opens. */
+  onProgress?: (line: string) => void;
 }): Promise<AiReading> {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
 
@@ -392,6 +456,9 @@ ${t.text}
           : {}),
         tools: [{ type: "web_search" }],
         max_output_tokens: 4000,
+        /* Streamed so its real steps (the searches it runs, the pages
+           it opens) can be shown while it works. */
+        stream: true,
         input: [
           {
             role: "system",
@@ -420,7 +487,7 @@ YOUR FIRST ANSWER LEFT FIGURES OUT. These amounts from the message are in none o
 
   let parsed: z.infer<typeof AiResult>;
   try {
-    const body = await res.json();
+    const body = await streamed(res, input.onProgress);
     const texts: string[] = (body?.output ?? [])
       .filter((o: { type?: string }) => o.type === "message")
       .map((o: { content?: { text?: string }[] }) =>
@@ -466,7 +533,7 @@ YOUR FIRST ANSWER LEFT FIGURES OUT. These amounts from the message are in none o
   }
 
   if (parsed.verdict === "chat") {
-    return { kind: "chat", reply: parsed.reply };
+    return { kind: "chat", reply: parsed.reply, evidence: parsed.evidence ?? undefined };
   }
 
   const empty =

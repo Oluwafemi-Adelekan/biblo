@@ -4,7 +4,6 @@ import {
   Fragment,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useOptimistic,
   useRef,
   useState,
@@ -34,6 +33,8 @@ import {
 } from "@phosphor-icons/react";
 import { dayLabel, naira } from "@/lib/format";
 import { allInOne, optionsOf, picked, type Answer } from "@/lib/approval";
+import { PileCard } from "@/components/PileCard";
+import type { Pile } from "@/lib/evidence";
 import { Sheet } from "@/components/ui/Sheet";
 import { Label } from "@/components/ui/Text";
 import {
@@ -1171,6 +1172,12 @@ function Bubble({
       {/* What this message did to the money, as things you can open
           rather than words you have to spot - one card per expense.
           Wide screens fit them side by side; phones stack them. */}
+      {/* An answer about the records: the lines it rests on, folded. */}
+      {m.meta?.pile && !mine ? (
+        <div className="mt-1.5 w-full max-w-[85%] lg:max-w-full">
+          <PileCard pile={m.meta.pile as Pile} />
+        </div>
+      ) : null}
       {cards.length > 0 && !mine ? (
         <div className="mt-1.5 flex w-full max-w-[85%] flex-col gap-1.5 lg:max-w-full lg:flex-row lg:flex-wrap">
           {cards.map((c) => (
@@ -1830,142 +1837,45 @@ function Wave({
   );
 }
 
-const LONG_HAUL =
-  "This one needs a proper look. Still on it. The answer lands right here when it's done.";
-
-/* The narration reads the message it is thinking about - how many
-   files, photo or PDF - and varies its wording per message (seeded
-   by the id, so a reload tells the same story) instead of playing
-   one fixed reel every time. */
-function thinkScript(m: Message): [string, number][] {
-  const n = m.attachments.length;
-  const imgs = m.attachments.filter((a) => a.type.startsWith("image/")).length;
-  const pdfs = m.attachments.filter((a) => a.type === "application/pdf").length;
-  const seed = (s: string) => {
-    let x = 5381;
-    for (const c of s) x = ((x * 33) ^ c.charCodeAt(0)) >>> 0;
-    return x;
-  };
-  const pick = (stage: number, pool: string[]) =>
-    pool[seed(`${m.id}:${stage}`) % pool.length];
-
-  if (n > 0) {
-    const what =
-      n > 1
-        ? `${n} files`
-        : imgs === 1
-          ? "the image you sent"
-          : pdfs === 1
-            ? "the PDF"
-            : "the file";
-    return [
-      [
-        n === 1
-          ? `Got your ${imgs === 1 ? "photo" : "file"}. Opening it…`
-          : `Got ${n} files. Opening them…`,
-        0,
-      ],
-      [pick(1, [`Analyzing ${what}…`, `Reading ${what}…`, `Going through ${what}…`]), 2500],
-      [
-        pick(2, [
-          "Pulling out the numbers…",
-          "Picking out amounts and dates…",
-          "Making sense of the figures…",
-        ]),
-        6500,
-      ],
-      [
-        pick(3, [
-          "Working out where it fits…",
-          "Matching it to your categories…",
-          "Placing it in your month…",
-        ]),
-        10500,
-      ],
-      [pick(4, ["Drafting a reply…", "Writing back…"]), 14000],
-      ["Taking longer than usual…", 30000],
-      [LONG_HAUL, 120000],
-    ];
-  }
-
-  return [
-    [
-      pick(0, ["Reading your message…", "Taking that in…", "Going through what you said…"]),
-      0,
-    ],
-    [
-      pick(1, [
-        "Working out what to do…",
-        "Deciding what this needs…",
-        "Checking it against your month…",
-      ]),
-      2200,
-    ],
-    [pick(2, ["Drafting a reply…", "Putting an answer together…"]), 8000],
-    ["Taking longer than usual…", 30000],
-    [LONG_HAUL, 120000],
-  ];
-}
-
-/* Unresolved positions cycle these while the statement settles in,
-   from the beui TextScramble glyph set. */
-const GLYPHS = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@$?/";
-
+/* What the reader is actually doing, one line at a time, read off the
+   message it is working on: the records it is going through, the
+   searches it runs. Each new line rises in over the last; nothing is
+   made up while it waits. */
 function ThinkingLine({ message, since }: { message: Message; since: number }) {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const script = useMemo(() => thinkScript(message), [message.id]);
-  const [stage, setStage] = useState(0);
-  const [shown, setShown] = useState(script[0][0]);
-  const target = script[stage][0];
-
-  /* Scramble toward the current statement: settled characters hold,
-     the rest cycle random glyphs, resolving left to right. Timing
-     per the reference: length x 32ms clamped to 420-760ms, a frame
-     every 40ms. Constant motion runs linear; reduced motion swaps
-     the text plainly. */
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShown(target);
-      return;
-    }
-    const duration = Math.min(760, Math.max(420, target.length * 32));
-    const t0 = Date.now();
-    const id = window.setInterval(() => {
-      const p = Math.min(1, (Date.now() - t0) / duration);
-      const settled = Math.floor(p * target.length);
-      let out = target.slice(0, settled);
-      for (let i = settled; i < target.length; i++) {
-        out +=
-          target[i] === " "
-            ? " "
-            : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-      }
-      setShown(out);
-      if (p >= 1) window.clearInterval(id);
-    }, 40);
-    return () => window.clearInterval(id);
-  }, [target]);
+  const [line, setLine] = useState(message.meta?.progress ?? "Reading your message");
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
-    /* Staged off the message's real age, not this component's mount,
-       so reopening the page mid-dig resumes the story where it truly
-       is instead of pretending to start reading again. */
-    const compute = () => {
-      const elapsed = Math.max(0, Date.now() - since);
-      let s = 0;
-      for (let i = 0; i < script.length; i++) {
-        if (elapsed >= script[i][1]) s = i;
+    let stop = false;
+    const poll = async () => {
+      try {
+        const r = await fetch(`/api/progress?id=${message.id}`, { cache: "no-store" });
+        const j = (await r.json()) as { progress?: string | null };
+        if (!stop && j.progress) setLine(j.progress);
+      } catch {
+        // The next poll tries again.
       }
-      setStage(s);
     };
-    compute();
-    const id = window.setInterval(compute, 1000);
-    return () => window.clearInterval(id);
-  }, [script, since]);
+    void poll();
+    const tick = window.setInterval(poll, 1200);
+    const age = () => setSlow(Date.now() - since > 45_000);
+    age();
+    const ager = window.setInterval(age, 5000);
+    return () => {
+      stop = true;
+      window.clearInterval(tick);
+      window.clearInterval(ager);
+    };
+  }, [message.id, since]);
 
   return (
-    <div className="flex flex-col items-start px-0.5">
-      <span className="thinking-shimmer text-body">{shown}</span>
+    <div className="flex flex-col items-start px-0.5" aria-live="polite">
+      <span key={line} className="thinking-shimmer text-body motion-safe:animate-[rise_220ms_var(--ease-out-strong)]">
+        {line}
+      </span>
+      {slow ? (
+        <span className="mt-1 text-meta text-ink/50">Still on it. The answer lands here when it&apos;s done.</span>
+      ) : null}
     </div>
   );
 }

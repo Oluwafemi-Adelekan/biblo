@@ -402,3 +402,28 @@ export async function addCategory(input: {
     kind: data.kind,
   };
 }
+
+/** What the reader is doing right now, one line, on the message it
+ *  is reading. The chat shows it in place of a canned script. Merged
+ *  into whatever meta the message already carries. Best effort: a
+ *  failed write must never stop the read itself. */
+export async function setProgress(id: string, line: string) {
+  try {
+    const uid = await viewerId();
+    const { data } = await db().from("messages").select("attachments").eq("user_id", uid).eq("id", id).single();
+    const all = (data?.attachments ?? []) as Attachment[];
+    const carrier = all.find((a) => a.type === META_TYPE);
+    let meta: NonNullable<Message["meta"]> = {};
+    if (carrier) {
+      try {
+        meta = JSON.parse(carrier.url);
+      } catch {}
+    }
+    const rest = all.filter((a) => a.type !== META_TYPE);
+    await db()
+      .from("messages")
+      .update({ attachments: [...rest, metaEntry({ ...meta, progress: line })] })
+      .eq("user_id", uid)
+      .eq("id", id);
+  } catch {}
+}

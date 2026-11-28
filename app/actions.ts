@@ -21,7 +21,9 @@ import {
   saveBudget,
   setMessageMeta,
   signUpload,
+  setProgress,
 } from "@/lib/store";
+import { buildPile, itemIds } from "@/lib/evidence";
 import {
   aiConfigured,
   readWithAI,
@@ -234,6 +236,24 @@ async function processScoped(messageId: string) {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg || msg.status !== "pending") return;
 
+    /* What it is doing, said as it does it: the chat shows these lines
+       instead of a canned script. Written in order, never twice in a
+       row, and never allowed to hold up the read. */
+    let lastLine = "";
+    let queue: Promise<void> = Promise.resolve();
+    const say = (line: string) => {
+      if (line === lastLine) return;
+      lastLine = line;
+      queue = queue.then(() => setProgress(messageId, line));
+    };
+    if (msg.attachments.length > 0) {
+      const n = msg.attachments.length;
+      const pics = msg.attachments.every((a) => a.type.startsWith("image/"));
+      say(`Opening ${n === 1 ? (pics ? "your receipt" : "your file") : `${n} ${pics ? "receipts" : "files"}`}`);
+    } else {
+      say("Reading your message");
+    }
+
     const cats = await getCategories();
 
     /* Images go to the model as pictures, PDFs as documents, and
@@ -444,14 +464,35 @@ ${carriedNote}` : msg.text,
       validIds,
       userName,
     };
-    let reading = await readWithAI(ask);
+    /* Name what it is looking through, from the words they used: the
+       most telling word that actually appears in their records. */
+    const STOP = new Set(["much","spent","spend","have","what","this","that","month","with","from","been","they","there","about","cost","money","total","naira","receipt","receipts","today","yesterday","please","also","just","then","when","where","which","does","much","many","much","week","year","since","last","into","over","under","more","less","able","your","mine","help","tell","show","confirm","logged","recorded","check"]);
+    const hits = words
+      .filter((w) => !STOP.has(w))
+      .map((w) => ({
+        w,
+        n: allExpenses.filter((e) =>
+          `${e.label} ${e.note ?? ""} ${(e.items ?? []).map((i) => i.name).join(" ")}`.toLowerCase().includes(w),
+        ).length,
+      }))
+      .filter((h) => h.n > 0 && h.n < 150)
+      .sort((a, b) => a.n - b.n);
+    if (hits[0]) {
+      say(`Looking through ${hits[0].n} ${hits[0].n === 1 ? "entry" : "entries"} that mention ${hits[0].w}`);
+    } else if (monthsSaid.length) {
+      say(`Pulling up ${MONTHS[Number(monthsSaid[0]) - 1].replace(/^./, (c) => c.toUpperCase())}`);
+    }
+    say(images.length + documents.length > 0 ? "Reading the receipts against your month" : "Working it out");
+
+    let reading = await readWithAI({ ...ask, onProgress: say });
 
     /* Giving up is not a real answer: there is no queue behind it.
        Splitting a long receipt between two people is the work, not
        grounds for a shrug - so ask once more, plainly, before
        telling someone their message went nowhere. */
     if (reading.kind === "defer") {
-      reading = await readWithAI({ ...ask, insist: true });
+      say("Taking a second, closer look");
+      reading = await readWithAI({ ...ask, insist: true, onProgress: say });
     }
 
     /* Femi's rule, made mechanical: some changes go through the
@@ -512,8 +553,25 @@ ${carriedNote}` : msg.text,
 
     // Pure conversation: reply and close it out; nothing for Claude.
     if (reading.kind === "chat") {
+      /* An answer about the records carries the lines it rests on,
+         added up here from every entry, not from the model's sum. */
+      let pile = null;
+      let text = reading.reply;
+      const ev = reading.evidence;
+      if (ev) {
+        const ids = ev.kind === "items" && ev.match ? itemIds(allExpenses, ev.match, ev.from, ev.to) : ev.ids.filter((id) => validIds.has(id));
+        pile = buildPile(allExpenses, { title: ev.title, kind: ev.kind, ids, match: ev.match });
+        if (pile && ev.total !== undefined && Math.abs(ev.total - pile.total) > 1) {
+          text += ` Counting every entry on record, it comes to ${naira(pile.total, { decimals: 0 })}.`;
+        } else if (pile && ev.total === undefined) {
+          /* The model left the sum to the app: say it, in a sentence. */
+          const what = pile.kind === "items" ? (Number.isInteger(pile.units) ? `${pile.units} ${pile.units === 1 ? "pack" : "packs"}` : "the lines below") : `${pile.units} ${pile.units === 1 ? "entry" : "entries"}`;
+          text += ` All together: ${naira(pile.total, { decimals: 0 })} across ${what} on ${pile.days} ${pile.days === 1 ? "day" : "days"}.`;
+        }
+      }
+      await queue;
       await completeMessage(messageId);
-      await addMessage({ from: "ai", text: reading.reply });
+      await addMessage({ from: "ai", text, meta: pile ? { pile } : undefined });
       revalidatePath("/", "layout");
       return;
     }

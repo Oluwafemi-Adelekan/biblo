@@ -169,6 +169,11 @@ export const Message = z.object({
           answers: z.array(z.union([z.boolean(), z.number(), z.string()])).optional(),
         })
         .optional(),
+      /** While the reader works: what it is doing, one line. */
+      progress: z.string().optional(),
+      /** On an answer about the records: the lines it rests on, added
+       *  up by the app (lib/evidence Pile). */
+      pile: z.unknown().optional(),
       /** On their own message: the card questions it answers in words,
        *  each with the change that question was holding. */
       answering: z

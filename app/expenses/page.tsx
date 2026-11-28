@@ -157,9 +157,13 @@ export default async function Expenses({
           <Chip href={keep("category=income")} on={active?.id === "income"}>
             Income
           </Chip>
-          <Chip href={keep("check=1")} on={checkOnly}>
-            Needs a look {m.needsCheck.length > 0 ? `(${m.needsCheck.length})` : ""}
-          </Chip>
+          {/* Only there when something actually needs a look; an empty
+              "nothing needs a look" page was a tab with no purpose. */}
+          {m.needsCheck.length > 0 ? (
+            <Chip href={keep("check=1")} on={checkOnly}>
+              Needs a look ({m.needsCheck.length})
+            </Chip>
+          ) : null}
           {active && active.id !== "income" ? <Chip on>{active.name}</Chip> : null}
         </div>
       </Band>
