@@ -195,7 +195,9 @@ export function SettingsPanel({
       {/* The guides they have shared, one tap from here instead of a
           link hunted down in old messages. */}
       {guides ? (
-        <Link
+        /* A full page load, not a client hop: the guides drop the
+           app's panels and bars, and only a fresh load swaps frames. */
+        <a
           href={`/s/${guides.token}`}
           onClick={feel}
           className="flex w-full items-center gap-2.5 border-t border-rule px-5 py-4 text-left text-body text-ink transition-[background-color] duration-press hover:bg-ink/5"
@@ -203,7 +205,7 @@ export function SettingsPanel({
           <MapTrifold size={17} className="text-ink/60" />
           <span className="flex-1">Your travel guides</span>
           <ArrowUpRight size={15} weight="bold" className="text-ink/50" />
-        </Link>
+        </a>
       ) : null}
 
       {/* The first-run tour, on demand - for showing a friend, or

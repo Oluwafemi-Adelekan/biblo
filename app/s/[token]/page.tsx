@@ -84,12 +84,14 @@ export default async function Shared({
               Every guide here comes from a trip that was actually taken. Prices move, so check
               the big ones before you go.
             </p>
-            <Link
+            {/* A full load, not a client hop, so the app comes back with its own panels. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a
               href="/"
               className="mt-3 inline-block text-meta font-medium text-ink underline underline-offset-4"
             >
               What is Biblo?
-            </Link>
+            </a>
           </footer>
         </main>
       </div>
@@ -156,12 +158,14 @@ export default async function Shared({
               {doc.footer ??
                 "Prices are what was paid on the trip this came from, in late 2026. Border fees in particular move, so take them as a guide, not a quote."}
             </p>
-            <Link
+            {/* A full load, not a client hop, so the app comes back with its own panels. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a
               href="/"
               className="mt-3 inline-block text-meta font-medium text-ink underline underline-offset-4"
             >
               What is Biblo?
-            </Link>
+            </a>
           </footer>
         </main>
       </div>
@@ -219,12 +223,14 @@ export default async function Shared({
             Anyone with this link can read this page. It does not change when the books do, and it shows
             nothing else from them.
           </p>
-          <Link
+          {/* A full load, not a client hop, so the app comes back with its own panels. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a
             href="/"
             className="mt-3 inline-block text-meta font-medium text-ink underline underline-offset-4"
           >
             What is Biblo?
-          </Link>
+          </a>
         </footer>
       </main>
     </div>
