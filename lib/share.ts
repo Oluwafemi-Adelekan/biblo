@@ -211,15 +211,17 @@ export const TOKEN = /^[0-9A-Za-z]{22}$/;
  *  that never existed and for one that has been revoked - those
  *  two cases look identical from outside on purpose. */
 export async function readShare(token: string): Promise<SharePayload | null> {
-  /* Local previews: on a dev machine, a token starting local- reads a
-     file from .local-shares/ instead of storage, so a guide can be seen
-     exactly as it will render before anything is published. */
-  if (process.env.NODE_ENV !== "production" && /^local-[a-z0-9-]+$/.test(token)) {
+  /* Local previews: on a dev machine, a file in .local-shares/ named
+     after the token wins over storage, so an update to a real guide can
+     be followed through the app exactly as it will look live, before
+     anything is published. local-* tokens exist only as files. */
+  const local = /^local-[a-z0-9-]+$/.test(token);
+  if (process.env.NODE_ENV !== "production" && (local || TOKEN.test(token))) {
     try {
       const { readFile } = await import("node:fs/promises");
       return JSON.parse(await readFile(`${process.cwd()}/.local-shares/${token}.json`, "utf8")) as SharePayload;
     } catch {
-      return null;
+      if (local) return null;
     }
   }
   if (!TOKEN.test(token)) return null;
