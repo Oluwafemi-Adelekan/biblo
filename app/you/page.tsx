@@ -64,6 +64,10 @@ export default async function You() {
             monthStart: settings.monthStart,
           }}
           hasPin={Boolean(settings.pinHash)}
+          guides={(() => {
+            const front = (settings.shares ?? []).find((s) => s.kind === "collection" && !s.revoked);
+            return front ? { token: front.token, title: front.title } : undefined;
+          })()}
         />
       </div>
     </div>

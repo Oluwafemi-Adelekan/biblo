@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { CaretDown, Compass, SignOut, X } from "@phosphor-icons/react";
+import { CaretDown, CaretRight, Compass, MapTrifold, SignOut, X } from "@phosphor-icons/react";
 import { Sheet } from "@/components/ui/Sheet";
 import { setPin, signOutAction, updateSettings } from "@/app/actions";
 import { INCOME_CHANGED, INCOME_KEY } from "@/lib/useIncomeVisible";
@@ -23,9 +23,12 @@ const ordinal = (n: number) => {
 export function SettingsPanel({
   initial,
   hasPin,
+  guides,
 }: {
   initial: Prefs;
   hasPin: boolean;
+  /** The front page of their travel guides, when they have one. */
+  guides?: { token: string; title: string };
 }) {
   const [prefs, setPrefs] = useState(initial);
   const [pinState, setPinState] = useState<"idle" | "editing" | "busy">("idle");
@@ -188,6 +191,20 @@ export function SettingsPanel({
           <div className="h-[max(0.5rem,env(safe-area-inset-bottom))]" />
         </div>
       </Sheet>
+
+      {/* The guides they have shared, one tap from here instead of a
+          link hunted down in old messages. */}
+      {guides ? (
+        <Link
+          href={`/s/${guides.token}`}
+          onClick={feel}
+          className="flex w-full items-center gap-2.5 border-t border-rule px-5 py-4 text-left text-body text-ink transition-[background-color] duration-press hover:bg-ink/5"
+        >
+          <MapTrifold size={17} className="text-ink/60" />
+          <span className="flex-1">Your travel guides</span>
+          <CaretRight size={14} weight="bold" className="text-ink/40" />
+        </Link>
+      ) : null}
 
       {/* The first-run tour, on demand - for showing a friend, or
           checking it without making a fresh account. */}
