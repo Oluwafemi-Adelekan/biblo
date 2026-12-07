@@ -243,11 +243,13 @@ function Guide({ doc }: { doc: GuideDoc }) {
         <p className="mt-5 text-body leading-relaxed text-ink">{doc.summary}</p>
       ) : null}
 
-      <dl className="mt-6 grid grid-cols-2 gap-px border-y border-rule bg-rule sm:grid-cols-4">
+      {/* The trip at a glance, set in reverse: the one dark band on a
+          light page, so the four facts read first. */}
+      <dl className="mt-6 grid grid-cols-2 gap-px bg-bone/15 sm:grid-cols-4">
         {doc.facts.map((f) => (
-          <div key={f.label} className="bg-bone px-3 py-3">
-            <dt className="text-label uppercase text-ink/50">{f.label}</dt>
-            <dd className="tnum mt-1 text-meta font-semibold text-ink">{f.value}</dd>
+          <div key={f.label} className="bg-ink px-3 py-3.5">
+            <dt className="text-label uppercase text-bone/55">{f.label}</dt>
+            <dd className="tnum mt-1 text-meta font-semibold text-bone">{f.value}</dd>
           </div>
         ))}
       </dl>
