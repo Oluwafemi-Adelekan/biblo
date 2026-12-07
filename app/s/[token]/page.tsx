@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { ArrowLeft, ArrowUpRight, Clock, MapPin, Moon, Phone, WarningDiamond } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Clock, MapPin, Moon, Phone, WarningDiamond } from "@phosphor-icons/react/ssr";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
 import { Wordmark } from "@/components/ui/Text";
@@ -84,12 +84,7 @@ export default async function Shared({
               Every guide here comes from a trip that was actually taken. Prices move, so check
               the big ones before you go.
             </p>
-            <Link
-              href="/"
-              className="mt-3 inline-block text-meta font-medium text-ink underline underline-offset-4"
-            >
-              What is Biblo?
-            </Link>
+            <BackToBiblo />
           </footer>
         </main>
       </div>
@@ -156,12 +151,7 @@ export default async function Shared({
               {doc.footer ??
                 "Prices are what was paid on the trip this came from, in late 2026. Border fees in particular move, so take them as a guide, not a quote."}
             </p>
-            <Link
-              href="/"
-              className="mt-3 inline-block text-meta font-medium text-ink underline underline-offset-4"
-            >
-              What is Biblo?
-            </Link>
+            <BackToBiblo />
           </footer>
         </main>
       </div>
@@ -219,12 +209,7 @@ export default async function Shared({
             Anyone with this link can read this page. It does not change when the books do, and it shows
             nothing else from them.
           </p>
-          <Link
-            href="/"
-            className="mt-3 inline-block text-meta font-medium text-ink underline underline-offset-4"
-          >
-            What is Biblo?
-          </Link>
+          <BackToBiblo />
         </footer>
       </main>
     </div>
@@ -899,5 +884,21 @@ function Period({ doc }: { doc: PeriodDoc }) {
         ))}
       </ul>
     </>
+  );
+}
+
+/* The way back into the app from any shared page, at the foot of the
+   page: a clear button rather than a small underlined line. Signed in,
+   it opens Biblo; anyone else lands on what Biblo is. */
+function BackToBiblo() {
+  return (
+    <Link
+      href="/"
+      className="mt-4 inline-flex items-center gap-2 border border-ink/25 bg-bone px-4 py-3 text-label uppercase text-ink transition-[transform,border-color] duration-press ease-out-strong hover:border-ink/60 active:scale-[0.97]"
+    >
+      <Logo size={16} className="text-ink" />
+      What is Biblo?
+      <ArrowRight size={13} weight="bold" className="text-ink/60" />
+    </Link>
   );
 }

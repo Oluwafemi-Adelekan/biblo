@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { CaretDown, CaretRight, Compass, MapTrifold, SignOut, X } from "@phosphor-icons/react";
+import { ArrowUpRight, CaretDown, Compass, MapTrifold, SignOut, X } from "@phosphor-icons/react";
 import { Sheet } from "@/components/ui/Sheet";
 import { setPin, signOutAction, updateSettings } from "@/app/actions";
 import { INCOME_CHANGED, INCOME_KEY } from "@/lib/useIncomeVisible";
@@ -202,7 +202,7 @@ export function SettingsPanel({
         >
           <MapTrifold size={17} className="text-ink/60" />
           <span className="flex-1">Your travel guides</span>
-          <CaretRight size={14} weight="bold" className="text-ink/40" />
+          <ArrowUpRight size={15} weight="bold" className="text-ink/50" />
         </Link>
       ) : null}
 
