@@ -12,21 +12,22 @@ export function Receipts({ token, items }: { token: string; items: { alt: string
   const src = (i: number) => `/s/${token}/receipt/${i}`;
 
   return (
-    <section className="mt-6">
+    <section className="mt-10">
       <h2 className="text-label uppercase text-ink/50">
         {items.length === 1 ? "The receipt" : `The receipts · ${items.length} photos`}
       </h2>
-      <div className="mt-3 flex gap-2">
+      {/* Uniform squares side by side, as several photos sit in the chat. */}
+      <div className="mt-3 flex flex-wrap gap-1.5">
         {items.map((r, i) => (
           <button
             key={i}
             type="button"
             onClick={() => setOpen(i)}
             aria-label={`Open photo ${i + 1} of ${items.length}: ${r.alt}`}
-            className="h-28 w-20 shrink-0 overflow-hidden border border-rule bg-bone transition-transform duration-press ease-out-strong active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="size-28 shrink-0 overflow-hidden bg-ink/5 transition-transform duration-press ease-out-strong active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src(i)} alt="" width={80} height={112} loading="lazy" decoding="async" className="size-full object-cover" />
+            <img src={src(i)} alt="" width={112} height={112} loading="lazy" decoding="async" className="size-full object-cover" />
           </button>
         ))}
       </div>

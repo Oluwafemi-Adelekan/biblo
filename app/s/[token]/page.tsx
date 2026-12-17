@@ -210,7 +210,6 @@ export default async function Shared({
           </p>
         ) : null}
         {share.payTo ? <PayTo {...share.payTo} /> : null}
-        {share.receipts?.length ? <Receipts token={token} items={share.receipts} /> : null}
 
         {share.doc.kind === "ledger" ? (
           only ? (
@@ -221,6 +220,9 @@ export default async function Shared({
         ) : share.doc.kind === "period" ? (
           <Period doc={share.doc} />
         ) : null}
+
+        {/* Under the breakdown: the lines first, the paper to check them against after. */}
+        {share.receipts?.length ? <Receipts token={token} items={share.receipts} /> : null}
 
         <footer className="mt-12 border-t border-rule pt-5">
           {/* A full load, not a client hop, so the app comes back with its own panels. */}
