@@ -192,6 +192,9 @@ export type SharePayload = {
    *  beside the share under receiptKey() and served only through the
    *  share's own link, so they are as private as the page. */
   receipts?: { alt: string }[];
+  /** Where people settle up: shown as its own panel with a copy button,
+   *  rather than an account number buried in a sentence. */
+  payTo?: { bank: string; number: string; name: string };
 };
 
 /** Where a share's nth receipt photo is stored. */

@@ -19,6 +19,7 @@ import { naira, dayLabel } from "@/lib/format";
 import { Directory } from "@/components/share/Directory";
 import { GuideBar } from "@/components/share/GuideBar";
 import { Receipts } from "@/components/share/Receipts";
+import { PayTo } from "@/components/share/PayTo";
 
 /* A page of someone's books, open to anyone holding the link.
    No session, no sign-in, nothing live: what it shows was written
@@ -208,6 +209,7 @@ export default async function Shared({
             {share.note}
           </p>
         ) : null}
+        {share.payTo ? <PayTo {...share.payTo} /> : null}
         {share.receipts?.length ? <Receipts token={token} items={share.receipts} /> : null}
 
         {share.doc.kind === "ledger" ? (
@@ -221,15 +223,11 @@ export default async function Shared({
         ) : null}
 
         <footer className="mt-12 border-t border-rule pt-5">
-          <p className="text-meta text-ink/55">
-            Anyone with this link can read this page. It does not change when the books do, and it shows
-            nothing else from them.
-          </p>
           {/* A full load, not a client hop, so the app comes back with its own panels. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
             href="/"
-            className="mt-3 inline-block text-meta font-medium text-ink underline underline-offset-4"
+            className="inline-block text-meta font-medium text-ink underline underline-offset-4"
           >
             What is Biblo?
           </a>
