@@ -40,11 +40,14 @@ const hhmm = z.preprocess(
   z.string().regex(/^\d{2}:\d{2}$/),
 );
 
+/* A line can be negative: a discount or a coupon is printed on the
+   receipt as its own line. Refusing it threw away a whole answer -
+   nine good entries - over one ₦500 Chowdeck discount. */
 const AiItem = z.object({
   name: z.string().min(1),
   qty: num(z.number().positive()).default(1),
-  unit: num(z.number().nonnegative()),
-  total: num(z.number().nonnegative()),
+  unit: num(z.number()),
+  total: num(z.number()),
 });
 
 const AiExpense = z.object({

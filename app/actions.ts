@@ -578,7 +578,9 @@ ${carriedNote}` : msg.text,
 
     if (reading.kind === "defer") {
       /* It gave up twice. Rather than park the message forever, say
-         plainly that it was not done. */
+         plainly that it was not done - and leave the real reason in
+         the server log, since the chat only shows the polite one. */
+      console.error(`[reader] ${messageId} gave up: ${reading.reason}`);
       await giveUp(
         messageId,
         "I couldn't work that one out well enough to file it. Tell me the figures and I'll put them in.",
