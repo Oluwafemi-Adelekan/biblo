@@ -188,7 +188,23 @@ export type SharePayload = {
   createdAt: string;
   revoked?: boolean;
   doc: LedgerDoc | PeriodDoc | GuideDoc | CollectionDoc;
+  /** Photos of the receipts the page was built from, in order. Stored
+   *  beside the share under receiptKey() and served only through the
+   *  share's own link, so they are as private as the page. */
+  receipts?: { alt: string }[];
 };
+
+/** Where a share's nth receipt photo is stored. */
+export const receiptKey = (token: string, n: number) => `share--${token}--receipt-${n}.jpg`;
+
+/** A receipt photo, only if the share is live and lists it. */
+export async function readReceipt(token: string, n: number): Promise<Blob | null> {
+  if (!TOKEN.test(token) || !Number.isInteger(n) || n < 0) return null;
+  const share = await readShare(token);
+  if (!share || n >= (share.receipts?.length ?? 0)) return null;
+  const { data, error } = await files().storage.from(BUCKET).download(receiptKey(token, n));
+  return error || !data ? null : data;
+}
 
 export type { ShareIndexEntry };
 
