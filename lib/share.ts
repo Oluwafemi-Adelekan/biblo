@@ -55,6 +55,10 @@ export type LedgerDoc = {
   creditEach?: number;
   /** Anything the arithmetic could not place, said plainly. */
   open?: string[];
+  /** The day everyone had paid back (YYYY-MM-DD). The page then says
+   *  so and stops asking for money; the figures stay as they were, so
+   *  anyone can still see what they paid back. */
+  settled?: string;
   /** A receipt nobody has finished claiming, by group: what is on
    *  it, who has said what is theirs, and how many are left. */
   unclaimed?: {

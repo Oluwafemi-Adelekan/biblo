@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { ArrowLeft, ArrowUpRight, Clock, MapPin, Moon, Phone, WarningDiamond } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, ArrowUpRight, CheckCircle, Clock, MapPin, Moon, Phone, WarningDiamond } from "@phosphor-icons/react/ssr";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
 import { Wordmark } from "@/components/ui/Text";
@@ -209,7 +209,11 @@ export default async function Shared({
             {share.note}
           </p>
         ) : null}
-        {share.payTo ? <PayTo {...share.payTo} /> : null}
+        {share.doc.kind === "ledger" && share.doc.settled ? (
+          <Settled on={share.doc.settled} />
+        ) : share.payTo ? (
+          <PayTo {...share.payTo} />
+        ) : null}
 
         {share.doc.kind === "ledger" ? (
           only ? (
@@ -503,6 +507,26 @@ function Days({ days }: { days: GuideDay[] }) {
 
 /* --- a pot several people paid into -------------------------- */
 
+/* Everyone has paid back: in place of the account to pay into, the
+   page says it is done, so nobody sends the money twice. */
+function Settled({ on }: { on: string }) {
+  return (
+    <section className="mt-6 flex items-start gap-3 border-y border-rule py-4">
+      <CheckCircle size={22} weight="fill" className="mt-0.5 shrink-0 text-positive" />
+      <div>
+        <p className="text-body font-semibold text-ink">All settled</p>
+        <p className="mt-0.5 text-meta text-ink/70">
+          Everyone has paid back what they owed, as of {dayLabel(on)}. There is
+          nothing left to send.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** What a settled balance became: money paid back, or money got back. */
+const settledLabel = (balance: number) => (balance < 0 ? "Paid back" : "Got back");
+
 function Ledger({ doc, token }: { doc: LedgerDoc; token: string }) {
   const gap = doc.totalIn - doc.totalSpent;
   const widest = Math.max(
@@ -540,10 +564,10 @@ function Ledger({ doc, token }: { doc: LedgerDoc; token: string }) {
               <span className="text-body font-medium text-ink">{p.name}</span>
               <span
                 className={`tnum text-body font-semibold ${
-                  p.balance < 0 ? "text-ember" : "text-positive"
+                  doc.settled || p.balance >= 0 ? "text-positive" : "text-ember"
                 }`}
               >
-                {naira(p.balance, { sign: true, decimals: 0 })}
+                {doc.settled ? "Settled" : naira(p.balance, { sign: true, decimals: 0 })}
               </span>
             </Link>
             {/* Paid in above, used below, on one shared scale. */}
@@ -554,6 +578,9 @@ function Ledger({ doc, token }: { doc: LedgerDoc; token: string }) {
             <p className="tnum mt-1 text-meta text-ink/55">
               paid {naira(p.paidIn, { decimals: 0 })} · used{" "}
               {naira(p.used, { decimals: 0 })}
+              {doc.settled && Math.round(p.balance) !== 0
+                ? ` · ${settledLabel(p.balance).toLowerCase()} ${naira(Math.abs(p.balance), { decimals: 0 })}`
+                : null}
             </p>
           </li>
         ))}
@@ -794,7 +821,7 @@ function Person({
         {[
           ["Paid in", person.paidIn],
           ["Used", -person.used],
-          [person.balance < 0 ? "Owes" : "Owed back", -Math.abs(person.balance)],
+          [doc.settled ? settledLabel(person.balance) : person.balance < 0 ? "Owes" : "Owed back", -Math.abs(person.balance)],
         ].map(([label, v]) => (
           <div key={label as string} className="min-w-[8rem] flex-1 px-4 py-4">
             <p className="text-label uppercase text-ink/50">{label}</p>
@@ -839,7 +866,7 @@ function Person({
         <Row label="Used" value={person.used} strong />
         <Row label="Paid in" value={-person.paidIn} />
         <Row
-          label={person.balance < 0 ? "Still owes" : "Owed back"}
+          label={doc.settled ? settledLabel(person.balance) : person.balance < 0 ? "Still owes" : "Owed back"}
           value={Math.abs(person.balance)}
           strong
         />
